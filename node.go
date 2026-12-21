@@ -38,7 +38,8 @@ import (
 	"sync"
 	"time"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/flowchartsman/retry"
 	"github.com/hashicorp/memberlist"
 	"go.uber.org/atomic"
@@ -243,32 +244,32 @@ func (node *Node) Stop(ctx context.Context) error {
 
 // Put is used to distribute a key/value pair across a cluster of nodes
 // nolint
-func (node *Node) Put(ctx context.Context, request *connect.Request[internalpb.PutRequest]) (*connect.Response[internalpb.PutResponse], error) {
+func (node *Node) Put(ctx context.Context, request *internalpb.PutRequest) (*internalpb.PutResponse, error) {
 	node.mu.Lock()
 	if !node.started.Load() {
 		node.mu.Unlock()
-		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted)
+		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted.Error()).WithCause(ErrNodeNotStarted)
 	}
 
-	req := request.Msg
+	req := request
 	node.delegate.Put(req.GetKey(), req.GetValue(), req.GetExpiry().AsDuration())
 	node.mu.Unlock()
 
-	return connect.NewResponse(new(internalpb.PutResponse)), nil
+	return new(internalpb.PutResponse), nil
 }
 
 // Get is used to retrieve a key/value pair in a cluster of nodes
-func (node *Node) Get(ctx context.Context, request *connect.Request[internalpb.GetRequest]) (*connect.Response[internalpb.GetResponse], error) {
+func (node *Node) Get(ctx context.Context, request *internalpb.GetRequest) (*internalpb.GetResponse, error) {
 	node.mu.Lock()
 	if !node.started.Load() {
 		node.mu.Unlock()
-		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted)
+		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted.Error()).WithCause(ErrNodeNotStarted)
 	}
 
 	ctx, cancelFn := context.WithTimeout(ctx, node.config.readTimeout)
 	defer cancelFn()
 
-	req := request.Msg
+	req := request
 	var (
 		rerr  error
 		entry *internalpb.Entry
@@ -288,58 +289,58 @@ func (node *Node) Get(ctx context.Context, request *connect.Request[internalpb.G
 		return nil
 	}); err != nil {
 		node.mu.Unlock()
-		return nil, connect.NewError(connect.CodeNotFound, err)
+		return nil, connect.NewError(connect.CodeNotFound, err.Error()).WithCause(err)
 	}
 
 	node.mu.Unlock()
-	return connect.NewResponse(&internalpb.GetResponse{
+	return &internalpb.GetResponse{
 		Entry: entry,
-	}), nil
+	}, nil
 }
 
 // Delete is used to remove a key/value pair from a cluster of nodes
 // nolint
-func (node *Node) Delete(ctx context.Context, request *connect.Request[internalpb.DeleteRequest]) (*connect.Response[internalpb.DeleteResponse], error) {
+func (node *Node) Delete(ctx context.Context, request *internalpb.DeleteRequest) (*internalpb.DeleteResponse, error) {
 	node.mu.Lock()
 	if !node.started.Load() {
 		node.mu.Unlock()
-		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted)
+		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted.Error()).WithCause(ErrNodeNotStarted)
 	}
 
-	req := request.Msg
+	req := request
 	node.delegate.Delete(req.GetKey())
 	node.mu.Unlock()
 
-	return connect.NewResponse(new(internalpb.DeleteResponse)), nil
+	return new(internalpb.DeleteResponse), nil
 }
 
 // KeyExists is used to check the existence of a given key in the cluster
 // nolint
-func (node *Node) KeyExists(ctx context.Context, request *connect.Request[internalpb.KeyExistsRequest]) (*connect.Response[internalpb.KeyExistResponse], error) {
+func (node *Node) KeyExists(ctx context.Context, request *internalpb.KeyExistsRequest) (*internalpb.KeyExistResponse, error) {
 	node.mu.Lock()
 	if !node.started.Load() {
 		node.mu.Unlock()
-		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted)
+		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted.Error()).WithCause(ErrNodeNotStarted)
 	}
 
-	req := request.Msg
+	req := request
 	exists := node.delegate.Exists(req.GetKey())
 	node.mu.Unlock()
-	return connect.NewResponse(&internalpb.KeyExistResponse{Exists: exists}), nil
+	return &internalpb.KeyExistResponse{Exists: exists}, nil
 }
 
 // List returns the list of all entries at a given point in time
 // nolint
-func (node *Node) List(ctx context.Context, request *connect.Request[internalpb.ListRequest]) (*connect.Response[internalpb.ListResponse], error) {
+func (node *Node) List(ctx context.Context, request *internalpb.ListRequest) (*internalpb.ListResponse, error) {
 	node.mu.Lock()
 	if !node.started.Load() {
 		node.mu.Unlock()
-		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted)
+		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrNodeNotStarted.Error()).WithCause(ErrNodeNotStarted)
 	}
 
 	entries := node.delegate.List()
 	node.mu.Unlock()
-	return connect.NewResponse(&internalpb.ListResponse{Entries: entries}), nil
+	return &internalpb.ListResponse{Entries: entries}, nil
 }
 
 // Client returns the cluster Client
@@ -441,10 +442,12 @@ func (node *Node) serve(ctx context.Context) error {
 
 	// hook the node as the KV service handler
 	// TODO: add metric options to the handler
-	pattern, handler := internalpbconnect.NewKVServiceHandler(node)
+	connectServer := connect.NewServer()
+	internalpbconnect.RegisterKVServiceHandler(connectServer, node)
 
 	mux := nethttp.NewServeMux()
-	mux.Handle(pattern, handler)
+	// keep the v1 unbounded read limit so large values are not rejected
+	connecthttp.Mount(mux, connectServer, connecthttp.WithReadMaxBytes(0))
 	server := http.NewServer(ctx, node.config.host, int(node.config.port), mux)
 
 	node.httpServer = server

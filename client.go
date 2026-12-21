@@ -29,7 +29,8 @@ import (
 	nethttp "net/http"
 	"time"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
 	"go.uber.org/atomic"
 	"google.golang.org/protobuf/proto"
 
@@ -55,12 +56,11 @@ func (client *Client) Put(ctx context.Context, entry *Entry, expiration time.Dur
 		return ErrClientNotConnected
 	}
 
-	_, err := client.kvService.Put(ctx, connect.NewRequest(
-		&internalpb.PutRequest{
-			Key:    entry.Key,
-			Value:  entry.Value,
-			Expiry: setExpiry(expiration),
-		}))
+	_, err := client.kvService.Put(ctx, &internalpb.PutRequest{
+		Key:    entry.Key,
+		Value:  entry.Value,
+		Expiry: setExpiry(expiration),
+	})
 	return err
 }
 
@@ -128,10 +128,9 @@ func (client *Client) Get(ctx context.Context, key string) (*Entry, error) {
 	if !client.connected.Load() {
 		return nil, ErrClientNotConnected
 	}
-	response, err := client.kvService.Get(ctx, connect.NewRequest(
-		&internalpb.GetRequest{
-			Key: key,
-		}))
+	response, err := client.kvService.Get(ctx, &internalpb.GetRequest{
+		Key: key,
+	})
 
 	if err != nil {
 		code := connect.CodeOf(err)
@@ -141,7 +140,7 @@ func (client *Client) Get(ctx context.Context, key string) (*Entry, error) {
 		return nil, err
 	}
 
-	return fromNode(response.Msg.GetEntry()), nil
+	return fromNode(response.GetEntry()), nil
 }
 
 // List returns the list of entries at a point in time
@@ -150,13 +149,13 @@ func (client *Client) List(ctx context.Context) ([]*Entry, error) {
 		return nil, ErrClientNotConnected
 	}
 
-	response, err := client.kvService.List(ctx, connect.NewRequest(&internalpb.ListRequest{}))
+	response, err := client.kvService.List(ctx, &internalpb.ListRequest{})
 	if err != nil {
 		return nil, err
 	}
 
-	entries := make([]*Entry, 0, len(response.Msg.GetEntries()))
-	for _, entry := range response.Msg.GetEntries() {
+	entries := make([]*Entry, 0, len(response.GetEntries()))
+	for _, entry := range response.GetEntries() {
 		entries = append(entries, fromNode(entry))
 	}
 	return entries, nil
@@ -168,10 +167,9 @@ func (client *Client) Delete(ctx context.Context, key string) error {
 	if !client.connected.Load() {
 		return ErrClientNotConnected
 	}
-	_, err := client.kvService.Delete(ctx, connect.NewRequest(
-		&internalpb.DeleteRequest{
-			Key: key,
-		}))
+	_, err := client.kvService.Delete(ctx, &internalpb.DeleteRequest{
+		Key: key,
+	})
 
 	return err
 }
@@ -182,16 +180,15 @@ func (client *Client) Exists(ctx context.Context, key string) (bool, error) {
 		return false, ErrClientNotConnected
 	}
 
-	response, err := client.kvService.KeyExists(ctx, connect.NewRequest(
-		&internalpb.KeyExistsRequest{
-			Key: key,
-		}))
+	response, err := client.kvService.KeyExists(ctx, &internalpb.KeyExistsRequest{
+		Key: key,
+	})
 
 	if err != nil {
 		return false, err
 	}
 
-	return response.Msg.GetExists(), nil
+	return response.GetExists(), nil
 }
 
 // Close closes the client connection to the cluster
@@ -209,11 +206,12 @@ func (client *Client) Close() error {
 // host and port are a Go-KV cluster node host and port
 func NewClient(host string, port int) *Client {
 	httpClient := http.NewClient()
-	kvService := internalpbconnect.NewKVServiceClient(
+	kvService := internalpbconnect.NewKVServiceClient(connect.NewClient(connecthttp.NewTransport(
 		httpClient,
 		http.URL(host, port),
+		connecthttp.WithReadMaxBytes(0),
 		// TODO: add observability options
-	)
+	)))
 	return &Client{
 		httpClient: httpClient,
 		kvService:  kvService,

@@ -19,7 +19,7 @@ RUN GO111MODULE=on GOBIN=/usr/local/bin go install github.com/bufbuild/buf/cmd/b
 
 # install the various tools to generate connect-go
 RUN go install github.com/fullstorydev/grpcurl/cmd/grpcurl@latest
-RUN go install connectrpc.com/connect/cmd/protoc-gen-connect-go@latest
+RUN go install connectrpc.com/connect/v2/cmd/protoc-gen-connect-go@latest
 
 # install linter
 # binary will be $(go env GOPATH)/bin/golangci-lint

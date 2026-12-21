@@ -5,234 +5,246 @@
 package internalpbconnect
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
-	errors "errors"
 	internalpb "github.com/tochemey/gokv/internal/internalpb"
-	http "net/http"
-	strings "strings"
+	sync "sync"
 )
-
-// This is a compile-time assertion to ensure that this generated file and the connect package are
-// compatible. If you get a compiler error that this constant is not defined, this code was
-// generated with a version of connect newer than the one compiled into your binary. You can fix the
-// problem by either regenerating this code with an older version of connect or updating the connect
-// version compiled into your binary.
-const _ = connect.IsAtLeastVersion1_13_0
 
 const (
 	// KVServiceName is the fully-qualified name of the KVService service.
 	KVServiceName = "internalpb.KVService"
 )
 
-// These constants are the fully-qualified names of the RPCs defined in this package. They're
-// exposed at runtime as Spec.Procedure and as the final two segments of the HTTP route.
+// These constants are the procedure names of the RPCs defined in this package. They're exposed at
+// runtime as Spec.Procedure and as the final two segments of the HTTP route.
 //
 // Note that these are different from the fully-qualified method names used by
 // google.golang.org/protobuf/reflect/protoreflect. To convert from these constants to
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// KVServicePutProcedure is the fully-qualified name of the KVService's Put RPC.
+	// KVServicePutProcedure is the procedure name of the KVService's Put RPC.
 	KVServicePutProcedure = "/internalpb.KVService/Put"
-	// KVServiceGetProcedure is the fully-qualified name of the KVService's Get RPC.
+	// KVServiceGetProcedure is the procedure name of the KVService's Get RPC.
 	KVServiceGetProcedure = "/internalpb.KVService/Get"
-	// KVServiceDeleteProcedure is the fully-qualified name of the KVService's Delete RPC.
+	// KVServiceDeleteProcedure is the procedure name of the KVService's Delete RPC.
 	KVServiceDeleteProcedure = "/internalpb.KVService/Delete"
-	// KVServiceKeyExistsProcedure is the fully-qualified name of the KVService's KeyExists RPC.
+	// KVServiceKeyExistsProcedure is the procedure name of the KVService's KeyExists RPC.
 	KVServiceKeyExistsProcedure = "/internalpb.KVService/KeyExists"
-	// KVServiceListProcedure is the fully-qualified name of the KVService's List RPC.
+	// KVServiceListProcedure is the procedure name of the KVService's List RPC.
 	KVServiceListProcedure = "/internalpb.KVService/List"
 )
 
-// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
 var (
-	kVServiceServiceDescriptor         = internalpb.File_internal_gokv_proto.Services().ByName("KVService")
-	kVServicePutMethodDescriptor       = kVServiceServiceDescriptor.Methods().ByName("Put")
-	kVServiceGetMethodDescriptor       = kVServiceServiceDescriptor.Methods().ByName("Get")
-	kVServiceDeleteMethodDescriptor    = kVServiceServiceDescriptor.Methods().ByName("Delete")
-	kVServiceKeyExistsMethodDescriptor = kVServiceServiceDescriptor.Methods().ByName("KeyExists")
-	kVServiceListMethodDescriptor      = kVServiceServiceDescriptor.Methods().ByName("List")
+	kVServicePutSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     internalpb.File_internal_gokv_proto.Services().ByName("KVService").Methods().ByName("Put"),
+			Procedure:  KVServicePutProcedure,
+		}
+	})
+	kVServiceGetSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     internalpb.File_internal_gokv_proto.Services().ByName("KVService").Methods().ByName("Get"),
+			Procedure:  KVServiceGetProcedure,
+		}
+	})
+	kVServiceDeleteSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     internalpb.File_internal_gokv_proto.Services().ByName("KVService").Methods().ByName("Delete"),
+			Procedure:  KVServiceDeleteProcedure,
+		}
+	})
+	kVServiceKeyExistsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     internalpb.File_internal_gokv_proto.Services().ByName("KVService").Methods().ByName("KeyExists"),
+			Procedure:  KVServiceKeyExistsProcedure,
+		}
+	})
+	kVServiceListSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     internalpb.File_internal_gokv_proto.Services().ByName("KVService").Methods().ByName("List"),
+			Procedure:  KVServiceListProcedure,
+		}
+	})
 )
 
 // KVServiceClient is a client for the internalpb.KVService service.
 type KVServiceClient interface {
 	// Put is used to distribute a key/value pair across a cluster of nodes
-	Put(context.Context, *connect.Request[internalpb.PutRequest]) (*connect.Response[internalpb.PutResponse], error)
+	Put(context.Context, *internalpb.PutRequest) (*internalpb.PutResponse, error)
 	// Get is used to retrieve a key/value pair in a cluster of nodes
-	Get(context.Context, *connect.Request[internalpb.GetRequest]) (*connect.Response[internalpb.GetResponse], error)
+	Get(context.Context, *internalpb.GetRequest) (*internalpb.GetResponse, error)
 	// Delete is used to remove a key/value pair from a cluster of nodes
-	Delete(context.Context, *connect.Request[internalpb.DeleteRequest]) (*connect.Response[internalpb.DeleteResponse], error)
+	Delete(context.Context, *internalpb.DeleteRequest) (*internalpb.DeleteResponse, error)
 	// KeyExists is used to check the existence of a given key in the cluster
-	KeyExists(context.Context, *connect.Request[internalpb.KeyExistsRequest]) (*connect.Response[internalpb.KeyExistResponse], error)
+	KeyExists(context.Context, *internalpb.KeyExistsRequest) (*internalpb.KeyExistResponse, error)
 	// List returns the list of all entries at a given point in time
-	List(context.Context, *connect.Request[internalpb.ListRequest]) (*connect.Response[internalpb.ListResponse], error)
+	List(context.Context, *internalpb.ListRequest) (*internalpb.ListResponse, error)
 }
 
-// NewKVServiceClient constructs a client for the internalpb.KVService service. By default, it uses
-// the Connect protocol with the binary Protobuf Codec, asks for gzipped responses, and sends
-// uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or
-// connect.WithGRPCWeb() options.
-//
-// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
-// http://api.acme.com or https://acme.com/grpc).
-func NewKVServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) KVServiceClient {
-	baseURL = strings.TrimRight(baseURL, "/")
-	return &kVServiceClient{
-		put: connect.NewClient[internalpb.PutRequest, internalpb.PutResponse](
-			httpClient,
-			baseURL+KVServicePutProcedure,
-			connect.WithSchema(kVServicePutMethodDescriptor),
-			connect.WithClientOptions(opts...),
-		),
-		get: connect.NewClient[internalpb.GetRequest, internalpb.GetResponse](
-			httpClient,
-			baseURL+KVServiceGetProcedure,
-			connect.WithSchema(kVServiceGetMethodDescriptor),
-			connect.WithClientOptions(opts...),
-		),
-		delete: connect.NewClient[internalpb.DeleteRequest, internalpb.DeleteResponse](
-			httpClient,
-			baseURL+KVServiceDeleteProcedure,
-			connect.WithSchema(kVServiceDeleteMethodDescriptor),
-			connect.WithClientOptions(opts...),
-		),
-		keyExists: connect.NewClient[internalpb.KeyExistsRequest, internalpb.KeyExistResponse](
-			httpClient,
-			baseURL+KVServiceKeyExistsProcedure,
-			connect.WithSchema(kVServiceKeyExistsMethodDescriptor),
-			connect.WithClientOptions(opts...),
-		),
-		list: connect.NewClient[internalpb.ListRequest, internalpb.ListResponse](
-			httpClient,
-			baseURL+KVServiceListProcedure,
-			connect.WithSchema(kVServiceListMethodDescriptor),
-			connect.WithClientOptions(opts...),
-		),
-	}
-}
-
-// kVServiceClient implements KVServiceClient.
-type kVServiceClient struct {
-	put       *connect.Client[internalpb.PutRequest, internalpb.PutResponse]
-	get       *connect.Client[internalpb.GetRequest, internalpb.GetResponse]
-	delete    *connect.Client[internalpb.DeleteRequest, internalpb.DeleteResponse]
-	keyExists *connect.Client[internalpb.KeyExistsRequest, internalpb.KeyExistResponse]
-	list      *connect.Client[internalpb.ListRequest, internalpb.ListResponse]
-}
-
-// Put calls internalpb.KVService.Put.
-func (c *kVServiceClient) Put(ctx context.Context, req *connect.Request[internalpb.PutRequest]) (*connect.Response[internalpb.PutResponse], error) {
-	return c.put.CallUnary(ctx, req)
-}
-
-// Get calls internalpb.KVService.Get.
-func (c *kVServiceClient) Get(ctx context.Context, req *connect.Request[internalpb.GetRequest]) (*connect.Response[internalpb.GetResponse], error) {
-	return c.get.CallUnary(ctx, req)
-}
-
-// Delete calls internalpb.KVService.Delete.
-func (c *kVServiceClient) Delete(ctx context.Context, req *connect.Request[internalpb.DeleteRequest]) (*connect.Response[internalpb.DeleteResponse], error) {
-	return c.delete.CallUnary(ctx, req)
-}
-
-// KeyExists calls internalpb.KVService.KeyExists.
-func (c *kVServiceClient) KeyExists(ctx context.Context, req *connect.Request[internalpb.KeyExistsRequest]) (*connect.Response[internalpb.KeyExistResponse], error) {
-	return c.keyExists.CallUnary(ctx, req)
-}
-
-// List calls internalpb.KVService.List.
-func (c *kVServiceClient) List(ctx context.Context, req *connect.Request[internalpb.ListRequest]) (*connect.Response[internalpb.ListResponse], error) {
-	return c.list.CallUnary(ctx, req)
+// NewKVServiceClient constructs a client for the internalpb.KVService service. Multiple service
+// clients may share a single connect.Client.
+func NewKVServiceClient(client *connect.Client) KVServiceClient {
+	return &kVServiceClient{client: client}
 }
 
 // KVServiceHandler is an implementation of the internalpb.KVService service.
 type KVServiceHandler interface {
 	// Put is used to distribute a key/value pair across a cluster of nodes
-	Put(context.Context, *connect.Request[internalpb.PutRequest]) (*connect.Response[internalpb.PutResponse], error)
+	Put(context.Context, *internalpb.PutRequest) (*internalpb.PutResponse, error)
 	// Get is used to retrieve a key/value pair in a cluster of nodes
-	Get(context.Context, *connect.Request[internalpb.GetRequest]) (*connect.Response[internalpb.GetResponse], error)
+	Get(context.Context, *internalpb.GetRequest) (*internalpb.GetResponse, error)
 	// Delete is used to remove a key/value pair from a cluster of nodes
-	Delete(context.Context, *connect.Request[internalpb.DeleteRequest]) (*connect.Response[internalpb.DeleteResponse], error)
+	Delete(context.Context, *internalpb.DeleteRequest) (*internalpb.DeleteResponse, error)
 	// KeyExists is used to check the existence of a given key in the cluster
-	KeyExists(context.Context, *connect.Request[internalpb.KeyExistsRequest]) (*connect.Response[internalpb.KeyExistResponse], error)
+	KeyExists(context.Context, *internalpb.KeyExistsRequest) (*internalpb.KeyExistResponse, error)
 	// List returns the list of all entries at a given point in time
-	List(context.Context, *connect.Request[internalpb.ListRequest]) (*connect.Response[internalpb.ListResponse], error)
+	List(context.Context, *internalpb.ListRequest) (*internalpb.ListResponse, error)
 }
 
-// NewKVServiceHandler builds an HTTP handler from the service implementation. It returns the path
-// on which to mount the handler and the handler itself.
-//
-// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
-// and JSON codecs. They also support gzip compression.
-func NewKVServiceHandler(svc KVServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	kVServicePutHandler := connect.NewUnaryHandler(
-		KVServicePutProcedure,
-		svc.Put,
-		connect.WithSchema(kVServicePutMethodDescriptor),
-		connect.WithHandlerOptions(opts...),
+// RegisterKVServiceHandler registers svc as the internalpb.KVService implementation on server.
+func RegisterKVServiceHandler(server *connect.Server, svc KVServiceHandler) {
+	adapter := kVServiceHandler{svc: svc}
+	server.Register(
+		connect.Method{Spec: kVServicePutSpec(), Handler: adapter.put},
+		connect.Method{Spec: kVServiceGetSpec(), Handler: adapter.get},
+		connect.Method{Spec: kVServiceDeleteSpec(), Handler: adapter.delete},
+		connect.Method{Spec: kVServiceKeyExistsSpec(), Handler: adapter.keyExists},
+		connect.Method{Spec: kVServiceListSpec(), Handler: adapter.list},
 	)
-	kVServiceGetHandler := connect.NewUnaryHandler(
-		KVServiceGetProcedure,
-		svc.Get,
-		connect.WithSchema(kVServiceGetMethodDescriptor),
-		connect.WithHandlerOptions(opts...),
-	)
-	kVServiceDeleteHandler := connect.NewUnaryHandler(
-		KVServiceDeleteProcedure,
-		svc.Delete,
-		connect.WithSchema(kVServiceDeleteMethodDescriptor),
-		connect.WithHandlerOptions(opts...),
-	)
-	kVServiceKeyExistsHandler := connect.NewUnaryHandler(
-		KVServiceKeyExistsProcedure,
-		svc.KeyExists,
-		connect.WithSchema(kVServiceKeyExistsMethodDescriptor),
-		connect.WithHandlerOptions(opts...),
-	)
-	kVServiceListHandler := connect.NewUnaryHandler(
-		KVServiceListProcedure,
-		svc.List,
-		connect.WithSchema(kVServiceListMethodDescriptor),
-		connect.WithHandlerOptions(opts...),
-	)
-	return "/internalpb.KVService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case KVServicePutProcedure:
-			kVServicePutHandler.ServeHTTP(w, r)
-		case KVServiceGetProcedure:
-			kVServiceGetHandler.ServeHTTP(w, r)
-		case KVServiceDeleteProcedure:
-			kVServiceDeleteHandler.ServeHTTP(w, r)
-		case KVServiceKeyExistsProcedure:
-			kVServiceKeyExistsHandler.ServeHTTP(w, r)
-		case KVServiceListProcedure:
-			kVServiceListHandler.ServeHTTP(w, r)
-		default:
-			http.NotFound(w, r)
-		}
-	})
 }
 
 // UnimplementedKVServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedKVServiceHandler struct{}
 
-func (UnimplementedKVServiceHandler) Put(context.Context, *connect.Request[internalpb.PutRequest]) (*connect.Response[internalpb.PutResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("internalpb.KVService.Put is not implemented"))
+func (UnimplementedKVServiceHandler) Put(context.Context, *internalpb.PutRequest) (*internalpb.PutResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "internalpb.KVService.Put is not implemented")
 }
 
-func (UnimplementedKVServiceHandler) Get(context.Context, *connect.Request[internalpb.GetRequest]) (*connect.Response[internalpb.GetResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("internalpb.KVService.Get is not implemented"))
+func (UnimplementedKVServiceHandler) Get(context.Context, *internalpb.GetRequest) (*internalpb.GetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "internalpb.KVService.Get is not implemented")
 }
 
-func (UnimplementedKVServiceHandler) Delete(context.Context, *connect.Request[internalpb.DeleteRequest]) (*connect.Response[internalpb.DeleteResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("internalpb.KVService.Delete is not implemented"))
+func (UnimplementedKVServiceHandler) Delete(context.Context, *internalpb.DeleteRequest) (*internalpb.DeleteResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "internalpb.KVService.Delete is not implemented")
 }
 
-func (UnimplementedKVServiceHandler) KeyExists(context.Context, *connect.Request[internalpb.KeyExistsRequest]) (*connect.Response[internalpb.KeyExistResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("internalpb.KVService.KeyExists is not implemented"))
+func (UnimplementedKVServiceHandler) KeyExists(context.Context, *internalpb.KeyExistsRequest) (*internalpb.KeyExistResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "internalpb.KVService.KeyExists is not implemented")
 }
 
-func (UnimplementedKVServiceHandler) List(context.Context, *connect.Request[internalpb.ListRequest]) (*connect.Response[internalpb.ListResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("internalpb.KVService.List is not implemented"))
+func (UnimplementedKVServiceHandler) List(context.Context, *internalpb.ListRequest) (*internalpb.ListResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "internalpb.KVService.List is not implemented")
+}
+
+type kVServiceClient struct {
+	client *connect.Client
+}
+
+func (c *kVServiceClient) Put(ctx context.Context, req *internalpb.PutRequest) (*internalpb.PutResponse, error) {
+	var res internalpb.PutResponse
+	if err := c.client.CallUnary(ctx, kVServicePutSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *kVServiceClient) Get(ctx context.Context, req *internalpb.GetRequest) (*internalpb.GetResponse, error) {
+	var res internalpb.GetResponse
+	if err := c.client.CallUnary(ctx, kVServiceGetSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *kVServiceClient) Delete(ctx context.Context, req *internalpb.DeleteRequest) (*internalpb.DeleteResponse, error) {
+	var res internalpb.DeleteResponse
+	if err := c.client.CallUnary(ctx, kVServiceDeleteSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *kVServiceClient) KeyExists(ctx context.Context, req *internalpb.KeyExistsRequest) (*internalpb.KeyExistResponse, error) {
+	var res internalpb.KeyExistResponse
+	if err := c.client.CallUnary(ctx, kVServiceKeyExistsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *kVServiceClient) List(ctx context.Context, req *internalpb.ListRequest) (*internalpb.ListResponse, error) {
+	var res internalpb.ListResponse
+	if err := c.client.CallUnary(ctx, kVServiceListSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+type kVServiceHandler struct{ svc KVServiceHandler }
+
+func (h kVServiceHandler) put(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req internalpb.PutRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Put(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h kVServiceHandler) get(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req internalpb.GetRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Get(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h kVServiceHandler) delete(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req internalpb.DeleteRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Delete(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h kVServiceHandler) keyExists(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req internalpb.KeyExistsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.KeyExists(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h kVServiceHandler) list(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req internalpb.ListRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.List(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
 }
